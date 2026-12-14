@@ -46,18 +46,20 @@ end
 
 function M.get_project_info(filepath)
   local dir = vim.fn.fnamemodify(filepath, ':h')
-  if project_cache[dir] then
-    local c = project_cache[dir]
-    return c.project, c.git_remote, c.private, c.git_branch
-  end
 
   local project = nil
   local git_remote = nil
   local git_branch = nil
   local private = false
 
-  local git_dir = M.find_dir_upward('.git', dir)
-  local git_root = git_dir and vim.fn.fnamemodify(git_dir, ':h') or nil
+  -- Cache repository location, not mutable project/privacy overrides.
+  local cached = project_cache[dir]
+  if not cached then
+    local git_dir = M.find_dir_upward('.git', dir)
+    cached = { git_root = git_dir and vim.fn.fnamemodify(git_dir, ':h') or nil }
+    project_cache[dir] = cached
+  end
+  local git_root = cached.git_root
 
   local blast_config = M.find_file_upward('.blast.toml', dir, git_root)
   if blast_config then
@@ -90,13 +92,6 @@ function M.get_project_info(filepath)
   if not project then
     project = vim.fn.fnamemodify(dir, ':t')
   end
-
-  project_cache[dir] = {
-    project = project,
-    git_remote = git_remote,
-    git_branch = git_branch,
-    private = private,
-  }
 
   return project, git_remote, private, git_branch
 end

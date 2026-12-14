@@ -122,8 +122,8 @@ return M
 
 ### Caching
 
-- `utils.lua` caches project info per directory in a module-local table (`project_cache`)
-- Cache is never invalidated (assumes project identity doesn't change during a session)
+- `utils.lua` caches Git root locations per directory in a module-local table (`project_cache`)
+- Project/privacy config and Git branch/remote metadata are refreshed on every lookup; clear_project_cache resets cached root locations
 
 ### Timers
 
