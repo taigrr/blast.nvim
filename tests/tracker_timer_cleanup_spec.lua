@@ -200,8 +200,18 @@ local ok, err = pcall(function()
   -- A closed handle must never be reused: new activity should allocate fresh
   -- timers rather than restart the closed ones.
   local before = #timers
-  tracker.on_buffer_activity()
+  assert_eq(tracker.get_session(), nil, 'idle timeout should clear the session')
+
+  buffers[1].buftype = 'nofile'
   tracker.on_text_change()
+  assert_eq(tracker.get_session(), nil, 'text changes in non-file buffers must not restart tracking')
+  assert_eq(#timers, before, 'non-file text changes must not allocate session timers')
+  buffers[1].buftype = ''
+
+  -- Typing in the same buffer is enough: no BufEnter or save event occurs.
+  tracker.on_text_change()
+  assert_eq(tracker.get_session().project, 'demo-project', 'typing after idle should restart the project session')
+  assert_eq(tracker.get_current_file().action_count, 1, 'the first resumed edit must count as an action')
   assert_eq(#timers - before, 3, 'new activity after end should allocate fresh flush, idle, and debounce timers')
 
   -- A handle whose stop() throws must not prevent close() from running on
@@ -222,6 +232,8 @@ local ok, err = pcall(function()
   assert_eq(flush_timer2.closed, true, 'flush timer should still be closed when a sibling timer throws on stop')
   assert_eq(debounce_timer2.closed, true, 'debounce timer should still be closed when a sibling timer throws on stop')
   assert_eq(#sent, 2, 'end_session should still flush the final activity even if a timer handle throws')
+  assert_eq(sent[2].filename, 'one.lua', 'resumed session should keep the same file')
+  assert_eq(sent[2].actions_per_minute > 0, true, 'resumed edit must reach the final activity payload')
 end)
 
 os.time = original_time

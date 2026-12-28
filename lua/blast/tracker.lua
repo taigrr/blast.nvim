@@ -389,6 +389,12 @@ function M.on_text_change()
     return
   end
 
+  -- Idle termination clears the session without changing the active buffer.
+  -- Resume through normal buffer validation before recording the new edit.
+  if not current_session then
+    M.on_buffer_activity()
+  end
+
   last_activity = os.time()
 
   local bufnr = vim.api.nvim_get_current_buf()
